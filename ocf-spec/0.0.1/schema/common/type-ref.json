@@ -1,0 +1,25 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://capact.io/schemas/common/type-ref.json",
+  "type": "object",
+  "description": "The full path to a given Type.",
+  "required": [
+    "path",
+    "revision"
+  ],
+  "properties": {
+    "path": {
+      "$id": "#/properties/path",
+      "type": "string",
+      "description": "Path of a given Type."
+    },
+    "revision": {
+      "$id": "#/properties/revision",
+      "type": "string",
+      "description": "Version of the manifest content in the SemVer format.",
+      "minLength": 5,
+      "pattern": "^(?:0|[1-9]\\d*)\\.(?:0|[1-9]\\d*)\\.(?:0|[1-9]\\d*)$"
+    }
+  },
+  "additionalProperties": false
+}

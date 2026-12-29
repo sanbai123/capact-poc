@@ -1,0 +1,29 @@
+neo4j:
+  core:
+    standalone: true
+    resources:
+      requests:
+        cpu: 150m
+        memory: 1024Mi
+      limits:
+        cpu: 400m
+        memory: 2048Mi
+  image: ghcr.io/capactio/neo4j
+  imageTag: 4.2.13-apoc
+  neo4jPassword: okon
+  readinessProbe:
+    initialDelaySeconds: 10
+    failureThreshold: 30
+    timeoutSeconds: 3
+    periodSeconds: 10
+
+  livenessProbe:
+    initialDelaySeconds: 10
+    failureThreshold: 30
+    timeoutSeconds: 3
+    periodSeconds: 10
+
+  podAnnotations:
+    # `emptyDir` mounted to this Pod may prevent the k8s autoscaler to scale down the cluster
+    # Read more here: https://github.com/kubernetes/autoscaler/blob/master/cluster-autoscaler/FAQ.md#what-types-of-pods-can-prevent-ca-from-removing-a-node
+    cluster-autoscaler.kubernetes.io/safe-to-evict: "true"

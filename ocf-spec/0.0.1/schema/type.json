@@ -1,0 +1,76 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema",
+  "type": "object",
+  "description": "Primitive, that holds the JSONSchema which describes that Type. It’s also used for validation. There are core and custom Types. Type can be also a composition of other Types.",
+  "required": [
+    "ocfVersion",
+    "kind",
+    "revision",
+    "metadata",
+    "spec"
+  ],
+  "properties": {
+    "ocfVersion": {
+      "$id": "#/properties/ocfVersion",
+      "type": "string",
+      "const": "0.0.1"
+    },
+    "kind": {
+      "$id": "#/properties/kind",
+      "type": "string",
+      "enum": [
+        "Type"
+      ]
+    },
+    "revision": {
+      "$id": "#/properties/revision",
+      "type": "string",
+      "minLength": 5,
+      "pattern": "^(?:0|[1-9]\\d*)\\.(?:0|[1-9]\\d*)\\.(?:0|[1-9]\\d*)$",
+      "description": "Version of the manifest content in the SemVer format."
+    },
+    "metadata": {
+      "$id": "#/properties/metadata",
+      "type": "object",
+      "allOf": [
+        {
+          "$ref": "https://capact.io/schemas/common/metadata.json"
+        },
+        {
+          "properties": {
+            "attributes": {
+              "$ref": "https://capact.io/schemas/common/metadata-attributes.json"
+            }
+          }
+        }
+      ]
+    },
+    "spec": {
+      "$id": "#/properties/spec",
+      "type": "object",
+      "description": "A container for the Type specification definition.",
+      "required": [
+        "jsonSchema"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "jsonSchema": {
+          "$ref": "https://capact.io/schemas/common/json-schema-type.json"
+        },
+        "additionalRefs": {
+          "$id": "#/properties/spec/properties/additionalRefs",
+          "type": "array",
+          "description": "List of the full path of additional parent nodes the Type is attached to. The parent nodes MUST reside under “cap.core.type” or “cap.type” subtree. The connection means that the Type becomes a child of the referenced parent nodes. In a result, the Type has multiple parents.",
+          "additionalProperties": false,
+          "additionalItems": false,
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "description": "Full path of additional parent nodes the Attribute is attached to."
+          }
+        }
+      }
+    }
+  },
+  "additionalProperties": false
+}

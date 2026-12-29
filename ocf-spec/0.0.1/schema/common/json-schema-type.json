@@ -1,0 +1,16 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://capact.io/schemas/common/json-schema-type.json",
+  "type": "object",
+  "description": "The JSONSchema definition.",
+  "properties": {
+    "value": {
+      "type": "string",
+      "description": "Inline JSON Schema definition for the parameters."
+    }
+  },
+  "additionalProperties": false,
+  "required": [
+    "value"
+  ]
+}

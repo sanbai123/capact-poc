@@ -1,0 +1,29 @@
+{
+  "projects": {
+    "engine": {
+      "includes": [
+        "./pkg/engine/api/graphql/**"
+      ]
+    },
+    "localHub": {
+      "includes": [
+        "./hub-js/graphql/local/**"
+      ]
+    },
+    "publicHub": {
+      "includes": [
+        "./hub-js/graphql/public/**"
+      ]
+    },
+    "hub-neo4j-gogm-poc": {
+      "includes": [
+        "./docs/investigation/graph-db/neo4j-gogm/graphql/**"
+      ]
+    },
+    "hub-neo4j-graphql-js-poc": {
+      "includes": [
+        "./docs/investigation/graph-db/neo4j-graphql-js/graphql/**"
+      ]
+    }
+  }
+}

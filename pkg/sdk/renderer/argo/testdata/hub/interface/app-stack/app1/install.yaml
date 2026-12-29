@@ -1,0 +1,29 @@
+ocfVersion: 0.0.1
+revision: 0.1.0
+kind: Interface
+metadata:
+  prefix: cap.interface.app-stack.app1
+  name: install
+  path: cap.interface.app-stack.app1.install
+  displayName: "Install App 1"
+  description: "App 1"
+  documentationURL: https://capact.io
+  supportURL: https://capact.io
+  maintainers:
+    - email: team-dev@capact.io
+      name: Capact Dev Team
+      url: https://capact.io
+
+spec:
+  input:
+    parameters:
+      - name: input-parameters
+        typeRef:
+          path: cap.type.capactio.capact.validation.key-string
+          revision: 0.1.0
+  output:
+    typeInstances:
+      - name: app1-config
+        typeRef:
+          path: cap.type.productivity.app1.config
+          revision: 0.1.0

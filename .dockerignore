@@ -1,0 +1,11 @@
+# Ignore everything
+**
+
+# Allow go directories
+!/cmd
+!/internal
+!/pkg
+!/test
+!/go.mod
+!/go.sum
+!/hack/runners

@@ -1,0 +1,562 @@
+# neo4j-graphql-js adds some directives during parsing
+# To make it work for other graphql client we need to add them to the schema manually, based on:
+# https://github.com/neo4j-graphql/neo4j-graphql-js/blob/master/src/augment/directives.js
+directive @relation(
+  name: String
+  direction: String
+  from: String
+  to: String
+) on FIELD_DEFINITION | OBJECT
+
+directive @cypher(statement: String) on FIELD_DEFINITION
+directive @index on FIELD_DEFINITION
+directive @id on FIELD_DEFINITION
+
+"""
+Represents date, time and time zone
+"""
+scalar DateTime
+
+"""
+Arbitrary data
+"""
+scalar Any
+
+"""
+Full path of a given node, e.g. cap.core.type.platform.kubernetes
+"""
+scalar NodePath
+
+"""
+Version in semantic versioning, e.g. 1.1.0
+"""
+scalar Version
+
+"""
+LockOwner defines owner name who locked a given TypeInstance
+"""
+scalar LockOwnerID
+
+type TypeInstance {
+  id: ID! @id
+  createdAt: DateTime
+  lockedBy: LockOwnerID
+
+  """
+  Common properties for all TypeInstances which cannot be changed
+  """
+  typeRef: TypeInstanceTypeReference!
+    @relation(name: "OF_TYPE", direction: "OUT")
+  """
+  Returns TypeInstances that are used. List is sorted by TypeInstance's TypeRef path in ascending order, and then by revision in descending order (newest revision are first).
+  If both TypeRef path and revision are same, then it's additionally sorted by TypeInstance createdAt field (newly created are first).
+  """
+  uses: [TypeInstance!]!
+    @cypher(
+      statement: "MATCH (this)-[:USES]->(ti:TypeInstance)-[:OF_TYPE]-(tr: TypeInstanceTypeReference) RETURN ti ORDER BY tr.path ASC, tr.revision DESC, ti.createdAt DESC"
+    )
+  """
+  Returns TypeInstances that uses this TypeInstance. List is sorted by TypeInstance's TypeRef path in ascending order, and then by revision in descending order (newest revision are first).
+  If both TypeRef path and revision are same, then it's additionally sorted by TypeInstance createdAt field (newly created are first).
+  """
+  usedBy: [TypeInstance!]!
+    @cypher(
+      statement: "MATCH (this)<-[:USES]-(ti:TypeInstance)-[:OF_TYPE]-(tr: TypeInstanceTypeReference) RETURN ti ORDER BY tr.path ASC, tr.revision DESC, ti.createdAt DESC"
+    )
+  backend: TypeInstanceBackendReference!
+    @relation(name: "STORED_IN", direction: "OUT")
+
+  latestResourceVersion: TypeInstanceResourceVersion
+    @cypher(
+      statement: "MATCH (this)-[:CONTAINS]->(tir:TypeInstanceResourceVersion) RETURN tir ORDER BY tir.resourceVersion DESC LIMIT 1"
+    )
+  firstResourceVersion: TypeInstanceResourceVersion
+    @cypher(
+      statement: "MATCH (this)-[:CONTAINS]->(tir:TypeInstanceResourceVersion) RETURN tir ORDER BY tir.resourceVersion ASC LIMIT 1"
+    )
+  previousResourceVersion: TypeInstanceResourceVersion
+    @cypher(
+      statement: "MATCH (this)-[:CONTAINS]->(tir:TypeInstanceResourceVersion) RETURN tir ORDER BY tir.resourceVersion DESC SKIP 1 LIMIT 1"
+    )
+  resourceVersion(resourceVersion: Int!): TypeInstanceResourceVersion
+    @cypher(
+      statement: "MATCH (this)-[:CONTAINS]->(tir:TypeInstanceResourceVersion {resourceVersion: $resourceVersion}) RETURN tir"
+    )
+  resourceVersions: [TypeInstanceResourceVersion!]!
+    @relation(name: "CONTAINS", direction: "OUT")
+}
+
+type TypeInstanceResourceVersion {
+  resourceVersion: Int! @index
+  createdBy: String
+
+  metadata: TypeInstanceResourceVersionMetadata!
+    @relation(name: "DESCRIBED_BY", direction: "OUT")
+  spec: TypeInstanceResourceVersionSpec!
+    @relation(name: "SPECIFIED_BY", direction: "OUT")
+}
+
+type TypeInstanceResourceVersionMetadata {
+  attributes: [AttributeReference!]
+    @relation(name: "CHARACTERIZED_BY", direction: "OUT")
+}
+
+type TypeInstanceResourceVersionSpec {
+  value: Any!
+    @cypher(
+      statement: """
+      MATCH (this)<-[:SPECIFIED_BY]-(rev:TypeInstanceResourceVersion)<-[:CONTAINS]-(ti:TypeInstance)
+      MATCH (this)-[:WITH_BACKEND]->(backendCtx)
+      MATCH (ti)-[:STORED_IN]->(backendRef)
+      WITH *
+      CALL apoc.when(
+          backendRef.abstract,
+          '
+              WITH {
+                abstract: backendRef.abstract,
+                builtinValue: apoc.convert.fromJsonMap(spec.value)
+              } AS value
+              RETURN value
+          ',
+          '
+              WITH {
+                abstract: backendRef.abstract,
+                fetchInput: {
+                   typeInstance: { resourceVersion: rev.resourceVersion, id: ti.id },
+                   backend: { context: apoc.convert.fromJsonMap(backendCtx.context), id: backendRef.id}
+                }
+              } AS value
+              RETURN value
+          ',
+          {spec: this, rev: rev, ti: ti, backendRef: backendRef, backendCtx: backendCtx}
+      ) YIELD value as out
+
+      RETURN out.value
+      """
+    )
+
+  backend: TypeInstanceResourceVersionSpecBackend!
+    @relation(name: "WITH_BACKEND", direction: "OUT")
+  """
+  CURRENTLY NOT IMPLEMENTED
+  """
+  instrumentation: TypeInstanceInstrumentation
+    @relation(name: "INSTRUMENTED_WITH", direction: "OUT")
+}
+
+type TypeInstanceResourceVersionSpecBackend {
+  context: Any
+    @cypher(
+      statement: """
+      RETURN apoc.convert.fromJsonMap(this.context)
+      """
+    )
+}
+
+type TypeInstanceBackendReference {
+  id: String!
+  abstract: Boolean!
+}
+
+type TypeInstanceTypeReference {
+  path: NodePath!
+  revision: Version!
+}
+
+input AttributeReferenceInput {
+  path: NodePath!
+  revision: Version!
+}
+
+type AttributeReference {
+  path: NodePath!
+  revision: Version!
+}
+
+"""
+CURRENTLY NOT IMPLEMENTED
+"""
+type TypeInstanceInstrumentation {
+  metrics: TypeInstanceInstrumentationMetrics
+    @relation(name: "MEASURED_BY", direction: "OUT")
+  health: TypeInstanceInstrumentationHealth
+    @relation(name: "INDICATED_BY", direction: "OUT")
+}
+
+"""
+CURRENTLY NOT IMPLEMENTED
+"""
+type TypeInstanceInstrumentationMetrics {
+  endpoint: String
+  regex: String # optional regex for scraping metrics
+  dashboards: [TypeInstanceInstrumentationMetricsDashboard!]!
+    @relation(name: "ON", direction: "OUT")
+}
+
+"""
+CURRENTLY NOT IMPLEMENTED
+"""
+type TypeInstanceInstrumentationMetricsDashboard {
+  url: String!
+}
+
+"""
+CURRENTLY NOT IMPLEMENTED
+"""
+type TypeInstanceInstrumentationHealth {
+  url: String
+  method: HTTPRequestMethod
+
+  # resolver, which does a HTTP call on a given URL
+  # and expects status code greater than or equal to 200
+  # and less than 400
+  # TODO implement TypeInstance health check, for resolution of this field
+  status: TypeInstanceInstrumentationHealthStatus
+}
+
+"""
+CURRENTLY NOT IMPLEMENTED
+"""
+enum TypeInstanceInstrumentationHealthStatus {
+  UNKNOWN
+  READY
+  FAILING
+}
+
+enum HTTPRequestMethod {
+  GET
+  POST
+}
+
+input AttributeFilterInput {
+  path: NodePath!
+  rule: FilterRule = INCLUDE
+
+  """
+  If not provided, any revision of the Attribute applies to this filter
+  """
+  revision: Version
+}
+
+enum FilterRule {
+  INCLUDE
+  EXCLUDE
+}
+
+input TypeInstanceFilter {
+  attributes: [AttributeFilterInput]
+  typeRef: TypeRefFilterInput
+  createdBy: String
+}
+
+input TypeRefFilterInput {
+  path: NodePath!
+
+  """
+  If not provided, it returns TypeInstances for all revisions of given Type
+  """
+  revision: Version
+}
+
+input TypeInstanceTypeReferenceInput {
+  path: NodePath!
+  revision: Version!
+}
+
+input TypeInstanceBackendInput {
+  id: String!
+  context: Any
+}
+
+input CreateTypeInstanceInput {
+  """
+  Used to define the relationships, between the created TypeInstances
+  """
+  alias: String
+
+  createdBy: String
+  typeRef: TypeInstanceTypeReferenceInput!
+  attributes: [AttributeReferenceInput!]
+  value: Any
+  """
+  If not provided, TypeInstance value is stored as static value in Local Hub core storage.
+  """
+  backend: TypeInstanceBackendInput
+}
+
+input TypeInstanceUsesRelationInput {
+  """
+  Can be existing TypeInstance ID or alias of a TypeInstance from typeInstances list
+  """
+  from: String!
+
+  """
+  Can be existing TypeInstance ID or alias of a TypeInstance from typeInstances list
+  """
+  to: String!
+}
+
+input CreateTypeInstancesInput {
+  typeInstances: [CreateTypeInstanceInput!]!
+  usesRelations: [TypeInstanceUsesRelationInput!]!
+}
+
+type CreateTypeInstanceOutput {
+  id: ID!
+  alias: String!
+}
+
+"""
+At least one property needs to be specified.
+"""
+input UpdateTypeInstanceInput {
+  """
+  The attributes property is optional. If not provided, previous value is used.
+  """
+  attributes: [AttributeReferenceInput!]
+
+  """
+  The value property is optional. If not provided, previous value is used.
+  """
+  value: Any
+
+  """
+  The backend property is optional. If not provided, previous value is used.
+  """
+  backend: UpdateTypeInstanceBackendInput
+}
+
+input UpdateTypeInstanceBackendInput {
+  context: Any
+}
+
+input UpdateTypeInstancesInput {
+  """
+  Allows you to update TypeInstances which are locked by a given ownerID. If not provided,
+  you can update only those TypeInstances which are not locked.
+  """
+  ownerID: LockOwnerID
+  createdBy: String
+
+  id: ID!
+  typeInstance: UpdateTypeInstanceInput!
+}
+
+input LockTypeInstancesInput {
+  ids: [ID!]!
+  ownerID: LockOwnerID!
+}
+
+input UnlockTypeInstancesInput {
+  ids: [ID!]!
+  ownerID: LockOwnerID!
+}
+
+type Query {
+  """
+  Returns all TypeInstances. List is sorted by TypeInstance's TypeRef path in ascending order, and then by revision in descending order (newest revision are first).
+  If both TypeRef path and revision are same, then it's additionally sorted by TypeInstance createdAt field (newly created are first).
+  """
+  typeInstances(filter: TypeInstanceFilter = {}): [TypeInstance!]!
+    @cypher(
+      statement: """
+      WITH [x IN $filter.attributes WHERE x.rule = "EXCLUDE" | x ] AS excluded,
+        [x IN $filter.attributes WHERE x.rule = "INCLUDE" | x ] AS included
+
+      CALL {
+        WITH excluded
+        UNWIND excluded AS f
+        MATCH (ex:AttributeReference {path: f.path})
+        WHERE (f.revision IS NULL) OR (ex.revision = f.revision)
+        RETURN collect(ex) as excludedAttributes
+      }
+
+      MATCH (tir:TypeInstanceResourceVersion)-[:DESCRIBED_BY]->(meta:TypeInstanceResourceVersionMetadata)
+      OPTIONAL MATCH (meta)-[:CHARACTERIZED_BY]->(attr:AttributeReference)
+      MATCH (ti:TypeInstance)-[:OF_TYPE]->(typeRef:TypeInstanceTypeReference)
+      MATCH (ti:TypeInstance)-[:CONTAINS]->(tir)
+      WHERE
+      $filter = {} OR
+      (
+        (
+          $filter.typeRef IS NULL
+          OR
+          (
+            ($filter.typeRef.revision IS NULL AND typeRef.path = $filter.typeRef.path)
+            OR
+            (typeRef.path = $filter.typeRef.path AND typeRef.revision = $filter.typeRef.revision)
+          )
+        )
+        AND
+        ($filter.createdBy IS NULL OR tir.createdBy = $filter.createdBy)
+        AND
+        (
+        	$filter.attributes IS NULL
+          OR
+          (
+            all(inc IN included WHERE
+              (tir)-[:DESCRIBED_BY]->(meta:TypeInstanceResourceVersionMetadata)-[:CHARACTERIZED_BY]->(attr:AttributeReference {path: inc.path})
+              AND
+              (inc.revision IS NULL OR attr.revision = inc.revision)
+            )
+            AND
+            none(exc IN excludedAttributes WHERE (tir)-[:DESCRIBED_BY]->(meta:TypeInstanceResourceVersionMetadata)-[:CHARACTERIZED_BY]->(exc))
+          )
+        )
+      )
+
+      WITH DISTINCT ti, typeRef
+      ORDER BY typeRef.path ASC, typeRef.revision DESC, ti.createdAt DESC
+      RETURN ti
+      """
+    )
+
+  typeInstance(id: ID!): TypeInstance
+    @cypher(
+      statement: """
+      MATCH (this:TypeInstance {id: $id})
+      RETURN this
+      """
+    )
+}
+
+type Mutation {
+  createTypeInstances(
+    in: CreateTypeInstancesInput!
+  ): [CreateTypeInstanceOutput!]!
+
+  createTypeInstance(in: CreateTypeInstanceInput!): ID!
+
+  updateTypeInstances(in: [UpdateTypeInstancesInput]!): [TypeInstance!]!
+    @cypher(
+      statement: """
+      CALL {
+        UNWIND $in AS item
+        RETURN collect(item.id) as allInputIDs
+      }
+
+      // Check if all TypeInstances were found
+      WITH *
+      CALL {
+        WITH allInputIDs
+        MATCH (ti:TypeInstance)
+        WHERE ti.id IN allInputIDs
+        WITH collect(ti.id) as foundIDs
+        RETURN foundIDs
+      }
+      CALL apoc.util.validate(size(foundIDs) < size(allInputIDs), apoc.convert.toJson({code: 404, ids: foundIDs}), null)
+
+      // Check if given TypeInstances are not already locked by others
+      WITH *
+      CALL {
+          WITH *
+          UNWIND $in AS item
+          MATCH (tic:TypeInstance {id: item.id})
+          WHERE tic.lockedBy IS NOT NULL AND (item.ownerID IS NULL OR tic.lockedBy <> item.ownerID)
+          WITH collect(tic.id) as lockedIDs
+          RETURN lockedIDs
+      }
+      CALL apoc.util.validate(size(lockedIDs) > 0, apoc.convert.toJson({code: 409, ids: lockedIDs}), null)
+
+      UNWIND $in as item
+      MATCH (ti: TypeInstance {id: item.id})
+      CALL {
+        WITH ti
+        MATCH (ti)-[:CONTAINS]->(latestRevision:TypeInstanceResourceVersion)
+        RETURN latestRevision
+        ORDER BY latestRevision.resourceVersion DESC LIMIT 1
+      }
+
+      CREATE (tir: TypeInstanceResourceVersion {resourceVersion: latestRevision.resourceVersion + 1, createdBy: item.createdBy})
+      CREATE (ti)-[:CONTAINS]->(tir)
+
+      // Handle the `spec.value` property
+      CREATE (spec: TypeInstanceResourceVersionSpec)
+      CREATE (tir)-[:SPECIFIED_BY]->(spec)
+
+      WITH ti, tir, spec, latestRevision, item
+      MATCH (ti)-[:STORED_IN]->(storageRef:TypeInstanceBackendReference)
+
+      WITH ti, tir, spec, latestRevision, item, storageRef
+      CALL apoc.do.case([
+          storageRef.abstract AND item.typeInstance.value IS NOT NULL, // built-in: store new value
+        '
+          SET spec.value = apoc.convert.toJson(item.typeInstance.value) RETURN spec
+        ',
+          storageRef.abstract AND item.typeInstance.value IS NULL, // built-in: no value, so use old one
+        '
+          MATCH (latestRevision)-[:SPECIFIED_BY]->(latestSpec: TypeInstanceResourceVersionSpec)
+          SET spec.value = latestSpec.value RETURN spec
+        '
+        ],
+        '
+          RETURN spec // external storage, do nothing
+        ',
+      {spec:spec, latestRevision: latestRevision, item: item}) YIELD value
+
+      // Handle the `backend.context`
+      WITH ti, tir, spec, latestRevision, item
+      CALL apoc.do.when(
+          item.typeInstance.backend IS NOT NULL,
+        '
+          CREATE (specBackend: TypeInstanceResourceVersionSpecBackend {context: apoc.convert.toJson(item.typeInstance.backend.context)})
+          RETURN specBackend
+        ',
+        '
+          MATCH (latestRevision)-[:SPECIFIED_BY]->(latestSpec: TypeInstanceResourceVersionSpec)
+          MATCH (latestSpec)-[:WITH_BACKEND]->(oldSpecBackend:TypeInstanceResourceVersionSpecBackend)
+          CREATE (specBackend: TypeInstanceResourceVersionSpecBackend {context: oldSpecBackend.context})
+          RETURN specBackend
+        ',
+      {spec:spec, latestRevision: latestRevision, item: item}) YIELD value as backendRef
+      WITH ti, tir, spec, latestRevision, item, backendRef.specBackend as specBackend
+      CREATE (spec)-[:WITH_BACKEND]->(specBackend)
+
+      // Handle the `metadata.attributes` property
+      CREATE (metadata: TypeInstanceResourceVersionMetadata)
+      CREATE (tir)-[:DESCRIBED_BY]->(metadata)
+
+      WITH ti, tir, latestRevision, metadata, item
+      CALL apoc.do.when(
+        item.typeInstance.attributes IS NOT NULL,
+        '
+          FOREACH (attr in item.typeInstance.attributes |
+            MERGE (attrRef: AttributeReference {path: attr.path, revision: attr.revision})
+            CREATE (metadata)-[:CHARACTERIZED_BY]->(attrRef)
+          )
+
+          RETURN metadata
+        ',
+        '
+          OPTIONAL MATCH (latestRevision)-[:DESCRIBED_BY]->(TypeInstanceResourceVersionMetadata)-[:CHARACTERIZED_BY]->(latestAttrRef: AttributeReference)
+          WHERE latestAttrRef IS NOT NULL
+          WITH *, COLLECT(latestAttrRef) AS latestAttrRefs
+          FOREACH (attr in latestAttrRefs |
+            CREATE (metadata)-[:CHARACTERIZED_BY]->(attr)
+          )
+
+          RETURN metadata
+        ',
+        {metadata: metadata, latestRevision: latestRevision, item: item}
+      ) YIELD value
+
+      RETURN ti
+      """
+    )
+
+  deleteTypeInstance(id: ID!, ownerID: LockOwnerID): ID!
+
+  """
+  Mark given TypeInstances as locked by a given owner.
+  If at least one TypeInstance is already locked with different OwnerID, an error is returned.
+  """
+  lockTypeInstances(in: LockTypeInstancesInput!): [ID!]!
+
+  """
+  Remove lock from given TypeInstances.
+  If at least one TypeInstance was not locked by a given owner, an error is returned.
+  """
+  unlockTypeInstances(in: UnlockTypeInstancesInput!): [ID!]!
+}
+
+# TODO: Prepare directive for user authorization in https://github.com/capactio/capact/issues/508

@@ -1,0 +1,353 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema",
+  "$id": "https://capact.io/schemas/implementation.json",
+  "type": "object",
+  "description": "The description of an action and its prerequisites (dependencies). An implementation implements at least one interface.",
+  "definitions": {
+    "requireEntity": {
+      "type": "object",
+      "required": [
+        "name",
+        "revision"
+      ],
+      "properties": {
+        "valueConstraints": {
+          "$id": "#/properties/valueConstraints",
+          "type": "object",
+          "description": "Holds the configuration constraints for the given entry. It needs to be valid against the Type JSONSchema. CURRENTLY NOT IMPLEMENTED."
+        },
+        "name": {
+          "$id": "#/properties/name",
+          "type": "string",
+          "description": "The name of the Type. Root prefix can be skipped if it’s a core Type. If it is a custom Type then it MUST be defined as full path to that Type. Custom Type MUST extend the abstract node which is defined as a root prefix for that entry. Support for custom Types is CURRENTLY NOT IMPLEMENTED."
+        },
+        "alias": {
+          "$id": "#/properties/alias",
+          "type": "string",
+          "description": "If provided, the TypeInstance of the Type, configured in policy, is injected to the workflow under the alias."
+        },
+        "revision": {
+          "$id": "#/properties/revision",
+          "type": "string",
+          "description": "The exact revision of the given Type."
+        }
+      },
+      "additionalProperties": false
+    }
+  },
+  "required": [
+    "ocfVersion",
+    "kind",
+    "revision",
+    "metadata",
+    "spec"
+  ],
+  "properties": {
+    "ocfVersion": {
+      "$id": "#/properties/ocfVersion",
+      "type": "string",
+      "const": "0.0.1"
+    },
+    "kind": {
+      "$id": "#/properties/kind",
+      "type": "string",
+      "enum": [
+        "Implementation"
+      ]
+    },
+    "revision": {
+      "$id": "#/properties/revision",
+      "type": "string",
+      "minLength": 5,
+      "pattern": "^(?:0|[1-9]\\d*)\\.(?:0|[1-9]\\d*)\\.(?:0|[1-9]\\d*)$",
+      "description": "Version of the manifest content in the SemVer format."
+    },
+    "metadata": {
+      "$id": "#/properties/metadata",
+      "type": "object",
+      "allOf": [
+        {
+          "$ref": "https://capact.io/schemas/common/metadata.json"
+        },
+        {
+          "required": [
+            "license"
+          ],
+          "properties": {
+            "attributes": {
+              "$ref": "https://capact.io/schemas/common/metadata-attributes.json"
+            },
+            "license": {
+              "$id": "#/properties/metadata/properties/license",
+              "type": "object",
+              "description": "This entry allows you to specify a license, so people know how they are permitted to use it, and what kind of restrictions you are placing on it.",
+              "oneOf": [
+                {
+                  "required": [
+                    "name"
+                  ],
+                  "properties": {
+                    "name": {
+                      "$id": "#/properties/metadata/properties/license/name",
+                      "type": "string",
+                      "description": "If you are using a common license such as BSD-2-Clause or MIT, add a current SPDX license identifier for the license you’re using e.g. BSD-3-Clause. If your package is licensed under multiple common licenses, use an SPDX license expression syntax version 2.0 string, e.g. (ISC OR GPL-3.0)"
+                    }
+                  }
+                },
+                {
+                  "required": [
+                    "ref"
+                  ],
+                  "properties": {
+                    "ref": {
+                      "$id": "#/properties/metadata/properties/license/ref",
+                      "type": "string",
+                      "description": "If you are using a license that hasn’t been assigned an SPDX identifier, or if you are using a custom license, use the direct link to the license file e.g. https://raw.githubusercontent.com/project/v1/license.md. The resource under given link MUST be immutable and publicly accessible."
+                    }
+                  }
+                }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    "spec": {
+      "$id": "#/properties/spec",
+      "type": "object",
+      "description": "A container for the Implementation specification definition.",
+      "required": [
+        "appVersion",
+        "implements",
+        "outputTypeInstanceRelations",
+        "action"
+      ],
+      "properties": {
+        "appVersion": {
+          "$id": "#/properties/spec/properties/appVersion",
+          "type": "string",
+          "description": "The supported application versions in SemVer2 format. Currently not used for filtering of Implementations.",
+          "additionalProperties": false
+        },
+        "additionalInput": {
+          "$id": "#/properties/spec/properties/additionalInput",
+          "type": "object",
+          "description": "Specifies additional input for the Implementation.",
+          "properties": {
+            "typeInstances": {
+              "$ref": "https://capact.io/schemas/common/input-type-instances.json"
+            },
+            "parameters": {
+              "$id": "#/properties/spec/properties/additionalInput/properties/parameters",
+              "type": "object",
+              "description": "Specifies additional input parameters for the Implementation",
+              "additionalProperties": {
+                "$id": "#/properties/spec/properties/additionalInput/properties/parameters/additionalParameters",
+                "type": "object",
+                "description":  "Object key is a name of the additional parameters, used in the Implementation.",
+                "required": [
+                  "typeRef"
+                ],
+                "properties": {
+                  "typeRef": {
+                    "$ref": "https://capact.io/schemas/common/type-ref.json"
+                  }
+                },
+                "additionalProperties": false
+              }
+            }
+          },
+          "additionalProperties": false
+        },
+        "additionalOutput": {
+          "$id": "#/properties/spec/properties/additionalOutput",
+          "type": "object",
+          "description": "Specifies additional output for a given Implementation.",
+          "required": [],
+          "properties": {
+            "typeInstances": {
+              "$ref": "https://capact.io/schemas/common/output-type-instances.json"
+            }
+          },
+          "additionalProperties": false
+        },
+        "outputTypeInstanceRelations": {
+          "$id": "#/properties/spec/properties/outputTypeInstanceRelations",
+          "type": "object",
+          "description": "Defines all output TypeInstances to upload with relations between them. It relates to both optional and required TypeInstances. No TypeInstance name specified here means it won't be uploaded to Hub after workflow run.",
+          "additionalProperties": {
+            "$id": "#/properties/spec/properties/outputTypeInstanceRelations/additionalParameters",
+            "type": "object",
+            "description": "Object key is an alias of the TypeInstance, used in the Implementation",
+            "properties": {
+              "uses": {
+                "$id": "#/properties/spec/properties/outputTypeInstanceRelations/additionalParameters/properties/uses",
+                "description": "Contains all dependant TypeInstances",
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "description": "Alias of the dependant TypeInstance"
+                },
+                "additionalItems": false
+              }
+            }
+          }
+        },
+        "implements": {
+          "$id": "#/properties/spec/properties/implements",
+          "type": "array",
+          "description": "Defines what kind of Interfaces this Implementation fulfills.",
+          "additionalItems": false,
+          "items": {
+            "$id": "#/properties/spec/properties/implements/items",
+            "type": "object",
+            "required": [
+              "path",
+              "revision"
+            ],
+            "properties": {
+              "path": {
+                "$id": "#/properties/spec/properties/implements/items/anyOf/0/properties/name",
+                "type": "string",
+                "description": "The Interface path, for example cap.interfaces.db.mysql.install"
+              },
+              "revision": {
+                "$id": "#/properties/spec/properties/implements/items/anyOf/0/properties/revision",
+                "type": "string",
+                "description": "The exact Interface revision.",
+                "additionalProperties": false
+              }
+            },
+            "additionalProperties": false
+          }
+        },
+        "requires": {
+          "$id": "#/properties/spec/properties/requires",
+          "type": "object",
+          "description": "List of the system prerequisites that need to be present on the cluster.",
+          "additionalProperties": {
+            "$id": "#/properties/spec/properties/requires/additionalProperties",
+            "type": "object",
+            "description": "Prefix MUST be an abstract node and represents a core abstract Type e.g. cap.core.type.platform. Custom Types are not allowed.",
+            "properties": {
+              "oneOf": {
+                "$id": "#/properties/spec/properties/requires/additionalProperties/oneOf",
+                "type": "array",
+                "description": "Exactly one of the given types MUST have an TypeInstance on the cluster. Element on the list MUST resolves to concrete Type.",
+                "additionalItems": false,
+                "items": {
+                  "$ref": "#/definitions/requireEntity"
+                }
+              },
+              "allOf": {
+                "$id": "#/properties/spec/properties/requires/additionalProperties/allOf",
+                "type": "array",
+                "description": "All of the given types MUST have an TypeInstance on the cluster. Element on the list MUST resolves to concrete Type.",
+                "additionalItems": false,
+                "items": {
+                  "$ref": "#/definitions/requireEntity"
+                }
+              },
+              "anyOf": {
+                "$id": "#/properties/spec/properties/requires/additionalProperties/anyOf",
+                "type": "array",
+                "description": "Any (one or more) of the given types MUST have an TypeInstance on the cluster. Element on the list MUST resolves to concrete Type.",
+                "additionalItems": false,
+                "items": {
+                  "$ref": "#/definitions/requireEntity"
+                }
+              }
+            },
+            "additionalProperties": false
+          }
+        },
+        "imports": {
+          "$id": "#/properties/spec/properties/imports",
+          "type": "array",
+          "description": "List of external Interfaces that this Implementation requires to be able to execute the action.",
+          "additionalItems": false,
+          "items": {
+            "$id": "#/properties/imports/items",
+            "type": "object",
+            "required": [
+              "interfaceGroupPath",
+              "methods"
+            ],
+            "properties": {
+              "interfaceGroupPath": {
+                "$id": "#/properties/imports/items/0/properties/name",
+                "type": "string",
+                "description": "The name of the InterfaceGroup that contains specific actions that you want to import, for example cap.interfaces.db.mysql"
+              },
+              "alias": {
+                "$id": "#/properties/imports/items/0/properties/alias",
+                "type": "string",
+                "description": "The alias for the full name of the imported group name. It can be used later in the workflow definition instead of using full name."
+              },
+              "appVersion": {
+                "$id": "#/properties/imports/items/0/properties/appVersion",
+                "type": "string",
+                "description": "The supported application versions in SemVer2 format. CURRENTLY NOT IMPLEMENTED.",
+                "examples": [
+                  "5.6.x, 5.7.x"
+                ]
+              },
+              "methods": {
+                "$id": "#/properties/imports/items/0/properties/methods",
+                "type": "array",
+                "description": "The list of all required actions’ names that must be imported.",
+                "additionalItems": false,
+                "items": {
+                  "type": "object",
+                  "required": [
+                    "name",
+                    "revision"
+                  ],
+                  "properties": {
+                    "name": {
+                      "$id": "#/properties/imports/items/0/properties/methods/0/name",
+                      "type": "string",
+                      "description": "The name of the action for a given InterfaceGroup, e.g. install."
+                    },
+                    "revision": {
+                      "$id": "#/properties/imports/items/0/properties/methods/0/revision",
+                      "type": "string",
+                      "minLength": 5,
+                      "pattern": "^(?:0|[1-9]\\d*)\\.(?:0|[1-9]\\d*)\\.(?:0|[1-9]\\d*)$",
+                      "description": "Revision of the Interface for a given action. If not specified, the latest revision is used."
+                    }
+                  },
+                  "additionalProperties": false
+                }
+              }
+            },
+            "additionalProperties": false
+          }
+        },
+        "action": {
+          "$id": "#/properties/spec/properties/action",
+          "type": "object",
+          "description": "Definition of an action that should be executed.",
+          "required": [
+            "args",
+            "runnerInterface"
+          ],
+          "properties": {
+            "args": {
+              "$id": "#/properties/spec/properties/action/properties/args",
+              "type": "object",
+              "description": "Holds all parameters that should be passed to the selected runner, for example repoUrl, or chartName for the Helm3 runner."
+            },
+            "runnerInterface": {
+              "$id": "#/properties/spec/properties/action/properties/type",
+              "type": "string",
+              "description": "The Interface of a Runner, which handles the execution, for example, cap.interface.runner.helm3.run"
+            }
+          },
+          "additionalProperties": false
+        }
+      },
+      "additionalProperties": false
+    }
+  }
+}

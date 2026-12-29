@@ -1,0 +1,28 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://capact.io/schemas/common/metadata-attributes.json",
+  "type": "object",
+  "description": "The Attributes references.",
+  "additionalProperties": {
+    "examples": [
+      {
+        "cap.core.attribute.workload.stateless": {
+          "revision": "1.0.1"
+        }
+      }
+    ],
+    "description": "The attribute object contains OCF Attributes references. It provides generic categorization for Implementations, Types and TypeInstances. Attributes are used to filter out a specific Implementation.",
+    "type": "object",
+    "required": [
+      "revision"
+    ],
+    "properties": {
+      "revision": {
+        "minLength": 5,
+        "pattern": "^(?:0|[1-9]\\d*)\\.(?:0|[1-9]\\d*)\\.(?:0|[1-9]\\d*)$",
+        "description": "The exact Attribute revision.",
+        "type": "string"
+      }
+    }
+  }
+}

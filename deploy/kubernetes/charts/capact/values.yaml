@@ -1,0 +1,41 @@
+# Default values for Capact.
+global:
+  containerRegistry:
+    path: ghcr.io/capactio
+    # Overrides the image tag for all Capact components. Default is the sub-chart appVersion.
+    overrideTag: "latest"
+  domainName: "stage.cluster.capact.dev"
+
+  database:
+    endpoint: bolt://neo4j-neo4j:7687
+    username: neo4j
+    password: okon
+
+  gateway:
+    auth:
+      username: graphql
+      password: t0p_s3cr3t
+
+dashboard:
+  image:
+    # Overrides the image path provided in globals (`global.containerRegistry.path`).
+    path: ghcr.io/capactio
+    # Overrides the image tag provided in globals (`global.containerRegistry.overrideTag`).
+    tag: "94654ef"
+
+integrationTest:
+  image:
+    name: e2e-test
+    pullPolicy: IfNotPresent
+
+testStorageBackend:
+  enabled: false
+
+postInstallTypeInstanceJob:
+  image:
+    name: populator
+    pullPolicy: IfNotPresent
+  args: ["/app register capact-installation"]
+
+notes:
+  printInsecure: false

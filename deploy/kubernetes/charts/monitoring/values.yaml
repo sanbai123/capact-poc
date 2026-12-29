@@ -1,0 +1,110 @@
+# Resources values are copied from https://github.com/prometheus-operator/kube-prometheus/tree/master/manifests
+# or (if missing) calculated from current usage.
+kube-prometheus-stack:
+  commonLabels:
+    capact.io/scrape-metrics: "true"
+
+  # Deploy a Prometheus instance
+  prometheus:
+    ## Settings affecting prometheusSpec
+    ## ref: https://github.com/prometheus-operator/prometheus-operator/blob/master/Documentation/api.md#prometheusspec
+    prometheusSpec:
+      podMetadata:
+        annotations:
+          # `emptyDir` mounted to this Pod may prevent the k8s autoscaler to scale down the cluster
+          # Read more here: https://github.com/kubernetes/autoscaler/blob/master/cluster-autoscaler/FAQ.md#what-types-of-pods-can-prevent-ca-from-removing-a-node
+          cluster-autoscaler.kubernetes.io/safe-to-evict: "true"
+      serviceMonitorSelector:
+        matchLabels:
+          capact.io/scrape-metrics: "true"
+      resources:
+        requests:
+          cpu: 50m
+          memory: 400Mi
+        limits:
+          cpu: 200m
+          memory: 800Mi
+      storageSpec:
+        volumeClaimTemplate:
+          spec:
+            resources:
+              requests:
+                storage: 40Gi    
+
+  grafana:
+    podAnnotations:
+      # `emptyDir` mounted to this Pod may prevent the k8s autoscaler to scale down the cluster
+      # Read more here: https://github.com/kubernetes/autoscaler/blob/master/cluster-autoscaler/FAQ.md#what-types-of-pods-can-prevent-ca-from-removing-a-node
+      cluster-autoscaler.kubernetes.io/safe-to-evict: "true"
+    adminPassword: okon
+    sidecar:
+      resources:
+        requests:
+          cpu: 50m
+          memory: 200Mi
+        limits:
+            cpu: 200m
+            memory: 400Mi
+
+      dashboards:
+        # If specified, the sidecar will search for dashboard config-maps inside this namespace.
+        # Otherwise the namespace in which the sidecar is running will be used. It's also possible to specify ALL to search in all namespaces
+        searchNamespace: ALL
+    resources:
+      requests:
+        cpu: 50m
+        memory: 200Mi
+      limits:
+        cpu: 200m
+        memory: 400Mi
+
+  prometheus-node-exporter:
+    resources:
+      requests:
+        cpu: 50m
+        memory: 30Mi
+      limits:
+        cpu: 100m
+        memory: 60Mi
+
+  kube-state-metrics:
+    resources:
+      requests:
+        cpu: 10m
+        memory: 32Mi
+      limits:
+        cpu: 50m
+        memory: 64Mi
+
+  alertmanager:
+    alertmanagerSpec:
+      podMetadata:
+        annotations:
+          # `emptyDir` mounted to this Pod may prevent the k8s autoscaler to scale down the cluster
+          # Read more here: https://github.com/kubernetes/autoscaler/blob/master/cluster-autoscaler/FAQ.md#what-types-of-pods-can-prevent-ca-from-removing-a-node
+          cluster-autoscaler.kubernetes.io/safe-to-evict: "true"
+      resources:
+        requests:
+          cpu: 5m
+          memory: 50Mi
+        limits:
+          cpu: 100m
+          memory: 100Mi
+
+  prometheusOperator:
+    configReloaderCpu: 5m
+    resources:
+      requests:
+        cpu: 50m
+        memory: 25Mi
+      limits:
+        cpu: 100m
+        memory: 200Mi
+    tlsProxy:
+      resources:
+        requests:
+          cpu: 5m
+          memory: 50Mi
+        limits:
+          cpu: 100m
+          memory: 100Mi

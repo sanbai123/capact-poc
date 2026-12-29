@@ -1,0 +1,125 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://capact.io/schemas/common/metadata.json",
+  "type": "object",
+  "description": "A container for the OCF metadata definitions.",
+  "required": [
+    "name",
+    "description",
+    "maintainers"
+  ],
+  "properties": {
+    "name": {
+      "$id": "#/properties/name",
+      "type": "string",
+      "description": "The name of OCF manifest. Together with the manifest revision property must uniquely identify this object within the entity sub-tree. Must be a non-empty string. We recommend using a CLI-friendly name.",
+      "examples": [
+        "config"
+      ]
+    },
+    "prefix": {
+      "$comment": "Value set by user is ignored and this field is always managed by Hub.",
+      "$id": "#/properties/prefix",
+      "type": "string",
+      "description": "The prefix value is automatically computed and set when storing manifest in Hub.",
+      "examples": [
+        "cap.type.database.mysql"
+      ]
+    },
+    "displayName": {
+      "$id": "#/properties/displayName",
+      "type": "string",
+      "description": "The name of the OCF manifest to be displayed in graphical clients.",
+      "examples": [
+        "MySQL Config"
+      ]
+    },
+    "description": {
+      "$id": "#/properties/description",
+      "type": "string",
+      "description": "A short description of the OCF manifest. Must be a non-empty string."
+    },
+    "maintainers": {
+      "$id": "#/properties/maintainers",
+      "type": "array",
+      "description": "The list of maintainers with contact information.",
+      "examples": [
+        [
+          {
+            "email": "foo@example.com",
+            "name": "Foo Bar",
+            "url": "https://foo.bar"
+          },
+          {
+            "email": "foo@example.com",
+            "name": "Foo Bar",
+            "url": "https://foo.bar"
+          }
+        ]
+      ],
+      "additionalItems": false,
+      "minItems": 1,
+      "items": {
+        "$id": "#/properties/maintainers/items",
+        "type": "object",
+        "description": "Holds contact information.",
+        "examples": [
+          {
+            "email": "foo@example.com",
+            "name": "Foo Bar",
+            "url": "https://example.com"
+          }
+        ],
+        "required": [
+          "email"
+        ],
+        "properties": {
+          "email": {
+            "$id": "#/properties/maintainers/items/anyOf/0/properties/email",
+            "format": "email",
+            "type": "string",
+            "description": "Email address of the person."
+          },
+          "name": {
+            "$id": "#/properties/maintainers/items/anyOf/0/properties/name",
+            "type": "string",
+            "description": "Name of the person."
+          },
+          "url": {
+            "$id": "#/properties/maintainers/items/anyOf/0/properties/url",
+            "format": "iri",
+            "type": "string",
+            "description": "URL of the person’s site."
+          }
+        }
+      }
+    },
+    "documentationURL": {
+      "$id": "#/properties/documentationURL",
+      "format": "uri",
+      "type": "string",
+      "description": "Link to documentation page for the OCF manifest.",
+      "examples": [
+        "https://example.com/docs"
+      ]
+    },
+    "supportURL": {
+      "$id": "#/properties/supportURL",
+      "format": "uri",
+      "type": "string",
+      "description": "Link to support page for the OCF manifest.",
+      "examples": [
+        "https://example.com/online-support"
+      ]
+    },
+    "iconURL": {
+      "$id": "#/properties/iconURL",
+      "format": "uri",
+      "type": "string",
+      "description": "The URL to an icon or a data URL containing an icon.",
+      "examples": [
+        "https://example.com/favicon.ico"
+      ]
+    }
+  }
+}

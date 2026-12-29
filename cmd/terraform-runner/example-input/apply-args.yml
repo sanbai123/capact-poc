@@ -1,0 +1,17 @@
+command: "apply"
+module:
+  name: cloudsql
+  source: "/tmp/cloudsql.tgz"
+variables: |+
+  user_name = "capact"
+  user_password = "12-43i213j}"
+env:
+  - GOOGLE_PROJECT=capact
+output:
+  goTemplate: |
+    host: "{{ .instance_ip_addr }}"
+    port: 5432
+    defaultDBName: postgres
+    superuser:
+      username: "{{ .username }}"
+      password: "{{ .password }}"

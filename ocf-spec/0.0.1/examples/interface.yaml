@@ -1,0 +1,37 @@
+ocfVersion: 0.0.1
+revision: 0.1.2
+kind: Interface
+metadata:
+  prefix: cap.interface.cms.wordpress
+  name: upgrade
+  description: WordPress upgrade
+  documentationURL: https://examples.com/docs
+  supportURL: https://example.com/online-support
+  iconURL: https://examples.com/favicon.ico
+  maintainers:
+    - email: foo@example.com
+      name: Foo Bar
+      url: https://examples.com/foo/bar
+    - email: foo@example.com
+      name: Foo Bar
+      url: https://examples.com/foo/bar
+spec:
+  input:
+    parameters:
+      input-parameters:
+        typeRef:
+          path: cap.type.cms.wordpress.upgrade-input
+          revision: 1.0.0
+
+    typeInstances:
+      wpConfig:
+        typeRef:
+          path: cap.type.cms.wordpress.config
+          revision: 0.1.0
+        verbs: [ "get", "update" ]
+  output:
+    typeInstances:
+      wpConfig:
+        typeRef:
+          path: cap.type.cms.wordpress.config
+          revision: 0.1.0

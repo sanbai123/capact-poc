@@ -1,0 +1,49 @@
+ocfVersion: 0.0.1
+revision: 0.0.1
+kind: Type
+metadata:
+  name: kubernetes
+  prefix: cap.type.platform
+  displayName: Kubernetes Platform
+  description: This Type indicates that a given platform is a Kubernetes installation.
+  documentationURL: https://examples.com/docs
+  supportURL: https://example.com/online-support
+  iconURL: https://examples.com/favicon.ico
+  maintainers:
+    - email: foo@example.com
+      name: Foo Bar
+      url: https://examples.com/foo/bar
+    - email: foo@example.com
+      name: Foo Bar
+      url: https://examples.com/foo/bar
+  attributes:
+    cap.attribute.cncf.graduated:
+      revision: 1.0.0
+spec:
+  additionalRefs:
+    - cap.core.type.platform
+  jsonSchema:
+    value: |-
+      {
+        "$schema": "http://json-schema.org/draft-07/schema",
+        "type": "object",
+        "title": "The Kubernetes schema",
+        "required": [
+            "version"
+        ],
+        "properties": {
+          "version": {
+            "$id": "#/properties/version",
+            "type": "string",
+            "minLength": 5,
+            "pattern": "^(?:0|[1-9]\\d*)\\.(?:0|[1-9]\\d*)\\.(?:0|[1-9]\\d*)$",
+            "title": "Kubernetes version",
+            "description": "Kubernetes version",
+            "default": "",
+            "examples": [
+                "1.19.0"
+            ]
+          }
+        },
+        "additionalProperties": true
+      }

@@ -1,0 +1,349 @@
+# This file contains example GraphQL operations for Engine.
+
+# How to use it: Copy and paste the full content to GraphQL Playground or external GraphQL client.
+# To learn more, read https://capact.io/docs/architecture/engine-graphql-api.
+
+# To use all queries without specifying your own variables, use the JSON from `examples.variables.json` file.
+
+#
+# Action
+#
+
+# Example variables: {"actionName": "sample"}
+query Action($actionName: String!) {
+    action(name: $actionName) {
+        ...ActionFields
+    }
+}
+
+query Actions {
+    actions {
+        ...ActionFields
+    }
+}
+
+query ActionsWithFilterByPhase {
+    actions(filter: { phase: BEING_RENDERED }) {
+        ...ActionFields
+    }
+}
+
+# Example variables: {"actionName": "sample"}
+mutation CreateAction($actionName: String!) {
+    createAction(
+        in: {
+            name: $actionName
+            actionRef: {
+                path: "cap.interface.database.postgresql.install"
+                revision: "0.1.0"
+            }
+            dryRun: true
+            advancedRendering: false
+        }
+    ) {
+        ...ActionFields
+    }
+}
+
+# Example variables: {"actionName": "sample"}
+mutation CreateActionWithInput($actionName: String!) {
+    createAction(
+        in: {
+            name: $actionName
+            actionRef: {
+                path: "cap.interface.database.postgresql.install"
+                revision: "0.1.0"
+            }
+            dryRun: true
+            advancedRendering: false
+            input: {
+                parameters: "{\"input1\": \"foo\", \"input2\": 2, \"input3\": { \"nested\": true }}"
+                typeInstances: [
+                    { name: "foo", id: "fee33a5e-d957-488a-86bd-5dacd4120312" }
+                    { name: "bar", id: "563a79eb-7417-4e11-aa4b-d93076c04e48" }
+                ]
+            }
+        }
+    ) {
+        ...ActionFields
+    }
+}
+
+# Example variables: {"actionName": "sample"}
+mutation UpdateAction($actionName: String!) {
+    updateAction(
+        in: {
+            name: $actionName
+            actionRef: {
+                path: "cap.interface.database.mysql.install"
+                revision: "0.1.1"
+            }
+            dryRun: false
+            advancedRendering: true
+        }
+    ) {
+        ...ActionFields
+    }
+}
+
+# Example variables: {"actionName": "sample"}
+mutation UpdateActionWithInput($actionName: String!) {
+    updateAction(
+        in: {
+            name: $actionName
+            actionRef: {
+                path: "cap.interface.database.mysql.install"
+                revision: "0.1.1"
+            }
+            dryRun: false
+            advancedRendering: true
+            input: {
+                parameters: "{\"updated-input1\": \"foo\", \"updated-input2\": 2, \"updated-input3\": { \"nested\": true }}"
+                typeInstances: [
+                    { name: "bar", id: "563a79eb-7417-4e11-aa4b-d93076c04e48" }
+                    { name: "baz", id: "fee33a5e-d957-488a-86bd-5dacd4120312" }
+                ]
+            }
+        }
+    ) {
+        ...ActionFields
+    }
+}
+
+# Example variables: {"actionName": "sample"}
+mutation ContinueAdvancedRendering($actionName: String!) {
+    continueAdvancedRendering(
+        actionName: $actionName
+        in: {
+            typeInstances: [
+                {
+                    id: "edf854df-86cf-4855-9d38-8d88545fb9c9"
+                    name: "advanced-rendering-type-instance1"
+                }
+                {
+                    id: "96411e6c-2774-42e4-b9ec-283f44207b3f"
+                    name: "advanced-rendering-type-instance2"
+                }
+            ]
+        }
+    ) {
+        ...ActionFields
+    }
+}
+
+# Example variables: {"actionName": "sample"}
+mutation DeleteAction($actionName: String!) {
+    deleteAction(name: $actionName) {
+        ...ActionFields
+    }
+}
+
+# Example variables: {"actionName": "sample"}
+mutation Cancel($actionName: String!) {
+    cancelAction(name: $actionName) {
+        ...ActionFields
+    }
+}
+
+# Example variables: {"actionName": "sample"}
+mutation Run($actionName: String!) {
+    runAction(name: $actionName) {
+        ...ActionFields
+    }
+}
+
+#
+# Policy
+#
+
+query Policy {
+    policy {
+        ...PolicyFields
+    }
+}
+
+mutation UpdatePolicy {
+    updatePolicy(
+        in: {
+            interface: {
+                default: {
+                    inject: {
+                        requiredTypeInstances: [
+                            {
+                                id: "28806e5a-3b13-4d58-915b-8357a51c3e95"
+                                description: "My TypeInstance"
+                            }
+                        ]
+                    }
+                }
+                rules: [
+                    {
+                        interface: {
+                            path: "cap.interface.capactio.capact.validation.hub.install"
+                        }
+                        oneOf: [
+                            {
+                                implementationConstraints: {
+                                    path: "cap.implementation.capactio.capact.validation.io.install"
+                                }
+                                inject: {
+                                    requiredTypeInstances: [
+                                        {
+                                            id: "edf854df-86cf-4855-9d38-8d88545fb9c9"
+                                            description: "My TypeInstance"
+                                        }
+                                    ]
+                                    additionalParameters: [
+                                        {
+                                            name: "mattermost-parameters"
+                                            value: { revisionHistoryLimit: 123 }
+                                        }
+                                        {
+                                            name: "rocketchat-parameters"
+                                            value: { replicaCount: 3 }
+                                        }
+                                    ]
+                                }
+                            }
+                            {
+                                implementationConstraints: {
+                                    requires: { path: "cap.core.type.platform.kubernetes" }
+                                }
+                            }
+                        ]
+                    }
+                    {
+                        interface: { path: "cap.*" }
+                        oneOf: [
+                            {
+                                implementationConstraints: {
+                                    requires: { path: "cap.core.type.platform.kubernetes" }
+                                }
+                            }
+                            {}
+                        ]
+                    }
+                ]
+            }
+        }
+    ) {
+        ...PolicyFields
+    }
+}
+
+
+#
+# Fragments with all possible fields for Engine entities
+#
+
+fragment ActionFields on Action {
+    name
+    createdAt
+    input {
+        parameters
+        typeInstances {
+            id
+            name
+        }
+        actionPolicy {
+            ...PolicyFields
+        }
+    }
+    output {
+        typeInstances {
+            id
+            typeRef {
+                path
+                revision
+            }
+        }
+    }
+    actionRef {
+        path
+        revision
+    }
+    cancel
+    run
+    dryRun
+    renderedAction
+    renderingAdvancedMode {
+        enabled
+        typeInstancesForRenderingIteration {
+            name
+            typeRef {
+                path
+                revision
+            }
+        }
+    }
+    renderedActionOverride
+    status {
+        phase
+        timestamp
+        message
+        runner {
+            status
+        }
+        canceledBy {
+            username
+            groups
+            extra
+        }
+        runBy {
+            username
+            groups
+            extra
+        }
+        createdBy {
+            username
+            groups
+            extra
+        }
+    }
+}
+
+fragment PolicyFields on Policy {
+    interface {
+        default {
+            inject {
+                requiredTypeInstances {
+                    id
+                    description
+                }
+            }
+        }
+        rules {
+            interface {
+                path
+                revision
+            }
+            oneOf {
+                implementationConstraints {
+                    requires {
+                        path
+                        revision
+                    }
+                    attributes {
+                        path
+                        revision
+                    }
+                    path
+                }
+                inject {
+                    requiredTypeInstances {
+                        id
+                        description
+                    }
+                    additionalParameters {
+                        name
+                        value
+                    }
+                    additionalTypeInstances {
+                        name
+                        id
+                    }
+                }
+            }
+        }
+    }
+}
