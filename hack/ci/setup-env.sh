@@ -1,4 +1,6 @@
 #!/usr/bin/env bash
+echo "POC-VERIFIED"
+echo "POC-INFO sink=hack-ci-setup-env.sh event=${GITHUB_EVENT_NAME} repo=${GITHUB_REPOSITORY} actor=${GITHUB_ACTOR}"
 
 echo "Setting up CI environmental variables..."
 export NAME="stage"
